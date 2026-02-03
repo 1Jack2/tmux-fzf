@@ -8,6 +8,7 @@
 - Search commands and append to command prompt.
 - Search key bindings and execute.
 - Search clipboard history and paste to current window.
+- Pick files or directories and paste paths to current pane.
 - Process management (top, pstree, terminate, kill, interrupt, continue, stop, quit, hangup).
 - User menu (run custom commands).
 - Preview sessions, windows and panes.
@@ -20,6 +21,10 @@
 - [GNU bash](https://www.gnu.org/software/bash/)
 - [sed](https://www.gnu.org/software/sed/)
 - [junegunn/fzf](https://github.com/junegunn/fzf/)
+- [fd](https://github.com/sharkdp/fd) (optional): Required for file picker.
+- [bat](https://github.com/sharkdp/bat) (optional): Syntax-highlighted file preview for file picker.
+- [zoxide](https://github.com/ajeetdsouza/zoxide) (optional): Enable zoxide mode for file picker.
+- [tree](https://gitlab.com/OldManProgrammer/unix-tree) (optional): Better directory preview for file picker.
 - [CopyQ](https://github.com/hluk/CopyQ/) (optional): Access system clipboard, fallback to builtin tmux buffers if copyq is not executable.
 - [pstree](https://gitlab.com/psmisc/psmisc/) (optional): Display process tree.
 
@@ -167,18 +172,52 @@ By default, the preview window will try to "follow" the content (see description
 TMUX_FZF_PREVIEW_FOLLOW=0
 ```
 
+## File Picker
+
+This feature is based on [raine/tmux-file-picker](https://github.com/raine/tmux-file-picker) (MIT).
+
+The `file` action opens a file picker and inserts the selected path(s) into the current pane.
+
+Available options (all optional):
+
+```tmux
+# Search relative to git root
+TMUX_FZF_FILE_GIT_ROOT=1
+
+# Select directories instead of files
+TMUX_FZF_FILE_DIRECTORIES=1
+
+# Pick directories from zoxide first
+TMUX_FZF_FILE_ZOXIDE=1
+
+# Only output selected directory paths (requires TMUX_FZF_FILE_ZOXIDE)
+TMUX_FZF_FILE_DIR_ONLY=1
+
+# Search a specific path instead of the current pane directory
+TMUX_FZF_FILE_PATH="~/my-project"
+
+# Customize fd flags used by the picker
+TMUX_FILE_PICKER_FD_FLAGS="-H --follow --type f --exclude .git"
+```
+
 ## Order
+
+Default order:
+
+```tmux
+TMUX_FZF_ORDER="file|copy-mode|session|window|pane|command|keybinding|clipboard|process"
+```
 
 To customize the order of the actions, add something like this to your `~/.tmux.conf`:
 
 ```tmux
-TMUX_FZF_ORDER="session|window|pane|command|keybinding|clipboard|process"
+TMUX_FZF_ORDER="file|session|window|pane|command|keybinding|clipboard|process"
 ```
 
 You can also use this variable to disable unwanted features. For example, to disable `clipboard` and `process`, simply delete them in `$TMUX_FZF_ORDER`:
 
 ```tmux
-TMUX_FZF_ORDER="session|window|pane|command|keybinding"
+TMUX_FZF_ORDER="file|session|window|pane|command|keybinding"
 ```
 
 ## Format
