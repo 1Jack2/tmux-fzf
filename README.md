@@ -200,6 +200,12 @@ TMUX_FZF_FILE_PATH="~/my-project"
 TMUX_FILE_PICKER_FD_FLAGS="-H --follow --type f --exclude .git"
 ```
 
+### Key Bindings
+
+While in the file picker, you can use the following key bindings:
+
+- `Alt-i`: Toggle showing files ignored by `.gitignore`. The header will display `[no-ignore]` when ignored files are visible.
+
 ## Order
 
 Default order:

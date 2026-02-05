@@ -147,12 +147,44 @@ main() {
         FZF_DEFAULT_OPTS="$FZF_DEFAULT_OPTS --header='Select files.'"
     fi
 
+    # Toggle git ignore with alt-i
+    # -I: no-ignore (show files ignored by .gitignore, but still exclude .git dir)
+    local fd_flags_ignore="$fd_flags -I"
+
+    local header_normal header_ignore
+    if $select_directories; then
+        header_normal="Select directories."
+        header_ignore="Select directories. [no-ignore]"
+    else
+        header_normal="Select files."
+        header_ignore="Select files. [no-ignore]"
+    fi
+
+    # Use temp file to track toggle state
+    local toggle_state_file
+    toggle_state_file=$(mktemp)
+    echo "0" > "$toggle_state_file"
+
     local selected_files_str
     if [[ ${#search_dirs[@]} -eq 1 ]]; then
-        selected_files_str=$(cd "${search_dirs[0]}" && $fd_cmd $fd_flags | eval "$TMUX_FZF_BIN $TMUX_FZF_OPTIONS --multi --reverse --preview \"$preview_cmd\"" || true)
+        # Properly escape the directory path for shell interpolation
+        local escaped_dir
+        printf -v escaped_dir "%q" "${search_dirs[0]}"
+        local fd_normal="cd $escaped_dir && $fd_cmd $fd_flags"
+        local fd_ignore="cd $escaped_dir && $fd_cmd $fd_flags_ignore"
+        selected_files_str=$(cd "${search_dirs[0]}" && $fd_cmd $fd_flags | eval "$TMUX_FZF_BIN $TMUX_FZF_OPTIONS --multi --reverse --preview \"$preview_cmd\" \
+            --bind \"alt-i:transform:if [ \\\$(cat $toggle_state_file) = 0 ]; then echo 1 > $toggle_state_file; echo 'reload($fd_ignore)+change-header($header_ignore)'; else echo 0 > $toggle_state_file; echo 'reload($fd_normal)+change-header($header_normal)'; fi\"" || true)
     else
-        selected_files_str=$($fd_cmd $fd_flags "${search_dirs[@]}" | eval "$TMUX_FZF_BIN $TMUX_FZF_OPTIONS --multi --reverse --preview \"$preview_cmd\"" || true)
+        # Properly quote each directory path to handle spaces and meta-characters
+        local search_dirs_str
+        printf -v search_dirs_str "%q " "${search_dirs[@]}"
+        local fd_normal="$fd_cmd $fd_flags $search_dirs_str"
+        local fd_ignore="$fd_cmd $fd_flags_ignore $search_dirs_str"
+        selected_files_str=$($fd_cmd $fd_flags "${search_dirs[@]}" | eval "$TMUX_FZF_BIN $TMUX_FZF_OPTIONS --multi --reverse --preview \"$preview_cmd\" \
+            --bind \"alt-i:transform:if [ \\\$(cat $toggle_state_file) = 0 ]; then echo 1 > $toggle_state_file; echo 'reload($fd_ignore)+change-header($header_ignore)'; else echo 0 > $toggle_state_file; echo 'reload($fd_normal)+change-header($header_normal)'; fi\"" || true)
     fi
+
+    rm -f "$toggle_state_file"
 
     if [[ -z "$selected_files_str" ]]; then
         if ! $use_zoxide; then
